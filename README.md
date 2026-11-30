@@ -10,6 +10,7 @@
 [![Node 20+](https://img.shields.io/badge/node-20%2B-1f4d3a)](https://nodejs.org)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-1f4d3a)](package.json)
 [![Local only](https://img.shields.io/badge/data-μένουν%20σε%20σένα-1f4d3a)](#-απόρρητο)
+[![Sponsor](https://img.shields.io/badge/sponsor-buy%20me%20a%20coffee-1f4d3a?logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/yannispap)
 
 **Ελληνικά** · [English](README.en.md)
 
