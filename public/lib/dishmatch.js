@@ -48,6 +48,14 @@ export function matchMenus(a, b, threshold = 0.7) {
   return out;
 }
 
+/**
+ * Average of how much cheaper e-food is per matched dish (negative: Wolt is cheaper), as a fraction.
+ * Each gap is measured against the dearer price, so 10 € vs 15 € is "33% cheaper", not 50%.
+ */
+export function avgSaving(dishes) {
+  return dishes.length ? dishes.reduce((s, d) => s + d.diff / Math.max(d.a, d.b), 0) / dishes.length : 0;
+}
+
 /** Price a list of order items ({name, qty}) on a menu. Returns null when any item is missing. */
 export function priceBasket(items, menu, threshold = 0.7) {
   let total = 0;

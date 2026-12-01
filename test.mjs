@@ -193,3 +193,19 @@ console.log('compare ok');
   setCurrency('EUR'); assert.match(eur(1250), /12,50\s?€/);
 }
 console.log('currency ok');
+
+// Dish savings: each gap is measured against the dearer price (10 € vs 15 € is 33% cheaper, not 50%).
+{
+  const { matchMenus, avgSaving } = await import('./public/lib/dishmatch.js');
+  const pct = (a, b) => avgSaving(matchMenus([{ name: 'Burger', price: a }], [{ name: 'Burger', price: b }]));
+  assert.equal(pct(1000, 1500), 1 / 3);   // e-food cheaper
+  assert.equal(pct(1500, 1000), -1 / 3);  // Wolt cheaper, same size of gap
+  assert.equal(pct(1000, 1000), 0);
+  assert.equal(avgSaving([]), 0);
+  assert.equal(avgSaving([{ a: 1000, b: 2000, diff: 1000 }, { a: 2000, b: 1000, diff: -1000 }]), 0);
+  for (const bad of [undefined, null, 'not-a-price', 0, -1]) {
+    assert.equal(avgSaving(matchMenus([{ name: 'Burger', price: bad }], [{ name: 'Burger', price: 1000 }])), 0);
+    assert.equal(avgSaving(matchMenus([{ name: 'Burger', price: 1000 }], [{ name: 'Burger', price: bad }])), 0);
+  }
+}
+console.log('dish savings ok');

@@ -2,7 +2,7 @@
 import { PLATFORMS } from './lib/normalize.js';
 import { I } from './lib/icons.js';
 import { apiFetch } from './lib/api.js';
-import { matchMenus, priceBasket } from './lib/dishmatch.js';
+import { matchMenus, priceBasket, avgSaving } from './lib/dishmatch.js';
 import { dishKey } from './lib/prices.js';
 import { SUBSCRIPTIONS, distanceM, sameShop, woltCost, efoodCost, boxCost, avgServiceFee } from './lib/compare.js';
 
@@ -306,7 +306,7 @@ async function drawCompare() {
   const dishes = cmpState.menus.efood && cmpState.menus.wolt ? matchMenus(cmpState.menus.efood, cmpState.menus.wolt)
     .map((d) => ({ ...d, mine: mineKeys.has(dishKey(d.name)) }))
     .sort((a, b) => (b.mine - a.mine) || Math.abs(b.diff) - Math.abs(a.diff)) : [];
-  const avgPct = dishes.length ? dishes.reduce((a, d) => a + d.diff / d.a, 0) / dishes.length : 0;
+  const avgPct = avgSaving(dishes);
   const valid = rows.filter((x) => x.r && !x.r.blocked && !x.r.unknownDelivery);
   // Note: an unknown e-food service fee is left out of its total, and the card says so.
   const best = valid.length > 1 ? valid.reduce((m, x) => (x.r.total < m.r.total ? x : m)) : null;

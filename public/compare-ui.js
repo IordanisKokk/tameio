@@ -2,7 +2,7 @@
 import { PLATFORMS } from './lib/normalize.js';
 import { SUBSCRIPTIONS, distanceM, sameShop, woltCost, efoodCost, boxCost, avgServiceFee } from './lib/compare.js';
 import { storesFor, norm, chip } from './stores.js';
-import { matchMenus, priceBasket } from './lib/dishmatch.js';
+import { matchMenus, priceBasket, avgSaving } from './lib/dishmatch.js';
 import { apiFetch } from './lib/api.js';
 
 const eur = (c) => (c / 100).toLocaleString('el-GR', { style: 'currency', currency: 'EUR' });
@@ -75,7 +75,7 @@ function menuInfo(pair, row) {
   const pe = last && priceBasket(last.items, e), pw = last && priceBasket(last.items, w);
   return {
     dishes: dishes.length,
-    avgPct: dishes.length ? dishes.reduce((a, d) => a + d.diff / d.a, 0) / dishes.length : 0,
+    avgPct: avgSaving(dishes),
     baskets: pe && pw ? { efood: pe.total, wolt: pw.total } : null,
   };
 }
