@@ -184,8 +184,18 @@ console.log('compare ok');
 // Currency: Wolt abroad reports its own currency; the dashboard formats in the main one.
 {
   const { setCurrency, eur, mainCurrency } = await import('./public/lib/money.js');
-  const hu = normalizeWolt([{ purchase_id: 'h', timestamp: '01/02/2025, 10:00', currency: 'HUF', telemetry: { end_amount: 399000 }, venue: { name: 'V' } }]);
+  // Wolt's order list has no currency field; it shows only in the display total.
+  const hu = normalizeWolt([{ purchase_id: 'h', timestamp: '01/02/2025, 10:00', total: '3 990 Ft', telemetry: { end_amount: 399000 }, venue: { name: 'V' } }]);
   assert.equal(hu[0].currency, 'HUF');
+  const { woltCurrency } = await import('./public/lib/normalize.js');
+  assert.equal(woltCurrency({ total: '12,30 €' }), 'EUR');
+  assert.equal(woltCurrency({ total: 'RSD1,716' }), 'RSD');
+  assert.equal(woltCurrency({ total: 'HUF 3,990' }), 'HUF');
+  assert.equal(woltCurrency({ total: '250 Kč' }), 'CZK');
+  assert.equal(woltCurrency({ total: '45,00 zł' }), 'PLN');
+  assert.equal(woltCurrency({ total: '199 kr', venue: { country: 'SWE' } }), 'SEK');
+  assert.equal(woltCurrency({ currency: 'HUF', total: '3 990 Ft' }), 'HUF');
+  assert.equal(woltCurrency({}), 'EUR');
   assert.equal(normalizeWolt([{ purchase_id: 'z', timestamp: '01/02/2025, 10:00', currency: 'xx<', telemetry: { end_amount: 1 }, venue: {} }])[0].currency, 'EUR');
   assert.equal(mainCurrency([...hu, ...hu, { currency: 'EUR' }]), 'HUF');
   setCurrency('HUF'); assert.match(eur(399000), /^3\.990\sHUF$/);

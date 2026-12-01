@@ -79,6 +79,24 @@ export function woltTime(v) {
   return Date.parse(v);
 }
 
+// Wolt runs in many countries and its amounts are in that country's currency. The order list has no
+// currency field: it shows only in the display total ("12,30 €", "RSD1,716", "3 990 Ft").
+const SYMBOLS = [['€', 'EUR'], ['Ft', 'HUF'], ['Kč', 'CZK'], ['zł', 'PLN'], ['лв', 'BGN'], ['₾', 'GEL'], ['₸', 'KZT'], ['₼', 'AZN'],
+  ['₪', 'ILS'], ['¥', 'JPY'], ['円', 'JPY'], ['din', 'RSD'], ['дин', 'RSD'], ['Lek', 'ALL'], ['KM', 'BAM'], ['ден', 'MKD'], ['lei', 'RON']];
+// "kr" is used in Sweden, Norway, Denmark and Iceland, so it needs the venue's country.
+const KR = { SWE: 'SEK', SE: 'SEK', NOR: 'NOK', NO: 'NOK', DNK: 'DKK', DK: 'DKK', ISL: 'ISK', IS: 'ISK' };
+export function woltCurrency(o) {
+  const explicit = currencyCode(o.currency ?? o.telemetry?.currency ?? o.venue?.currency);
+  if (explicit) return explicit;
+  const label = typeof o.total === 'string' ? o.total : '';
+  const code = label.match(/[A-Z]{3}/g)?.map(currencyCode).find(Boolean);
+  if (code) return code;
+  const sym = SYMBOLS.find(([k]) => label.includes(k));
+  if (sym) return sym[1];
+  if (/kr/i.test(label)) return KR[String(o.venue?.country ?? '').toUpperCase()] ?? 'EUR';
+  return 'EUR';
+}
+
 export function normalizeWolt(orders) {
   return list(orders)
     .filter((o) => !VOID.test(String(o.telemetry?.order_status_type ?? o.status?.value ?? '')))
@@ -86,8 +104,7 @@ export function normalizeWolt(orders) {
       platform: 'wolt',
       id: `wolt:${o.purchase_id ?? o.timestamp}`,
       ts: woltTime(o.timestamp),
-      // Wolt runs in many countries; its amounts are in that country's currency.
-      currency: currencyCode(o.currency ?? o.telemetry?.currency ?? o.venue?.currency) ?? 'EUR',
+      currency: woltCurrency(o),
       shop: text(o.venue?.name),
       shopId: `wolt:${o.venue?.id ?? o.venue?.name}`,
       total: num(o.telemetry?.end_amount) ?? 0,
