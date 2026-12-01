@@ -3,9 +3,7 @@ import { PLATFORMS } from './lib/normalize.js';
 import { buildWrapped, CATEGORIES } from './lib/wrapped.js';
 import { I } from './lib/icons.js';
 
-const eur = (c) => (c / 100).toLocaleString('el-GR', { style: 'currency', currency: 'EUR' });
-// Whole euros, except under 10 € where rounding would turn 0,50 € into 1 €.
-const eur0 = (c) => (c / 100).toLocaleString('el-GR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(c) < 1000 ? 2 : 0 });
+import { eur, eur0 } from './lib/money.js';
 const num = (n) => n.toLocaleString('el-GR');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dateFmt = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' });

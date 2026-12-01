@@ -180,3 +180,16 @@ console.log('wrapped ok');
   assert.equal(findDish('🍕', [{ name: 'Με', price: 100 }]), null);
 }
 console.log('compare ok');
+
+// Currency: Wolt abroad reports its own currency; the dashboard formats in the main one.
+{
+  const { setCurrency, eur, mainCurrency } = await import('./public/lib/money.js');
+  const hu = normalizeWolt([{ purchase_id: 'h', timestamp: '01/02/2025, 10:00', currency: 'HUF', telemetry: { end_amount: 399000 }, venue: { name: 'V' } }]);
+  assert.equal(hu[0].currency, 'HUF');
+  assert.equal(normalizeWolt([{ purchase_id: 'z', timestamp: '01/02/2025, 10:00', currency: 'xx<', telemetry: { end_amount: 1 }, venue: {} }])[0].currency, 'EUR');
+  assert.equal(mainCurrency([...hu, ...hu, { currency: 'EUR' }]), 'HUF');
+  setCurrency('HUF'); assert.match(eur(399000), /^3\.990\sHUF$/);
+  setCurrency('JPY'); assert.match(eur(1990), /1\.990/);
+  setCurrency('EUR'); assert.match(eur(1250), /12,50\s?€/);
+}
+console.log('currency ok');

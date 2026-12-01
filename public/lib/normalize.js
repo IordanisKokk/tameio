@@ -1,6 +1,7 @@
 // Turns each platform's raw order data into one shape. Pure, shared by server and browser.
-// Order: {platform,id,ts,shop,shopId,total,delivery,service,tip,discount,items:[{name,qty,price}],lat,lng,cuisine}
-// All money in cents.
+// Order: {platform,id,ts,currency,shop,shopId,total,delivery,service,tip,discount,items:[{name,qty,price}],lat,lng,cuisine}
+// All money in integer minor units of `currency` (cents for EUR).
+import { currencyCode } from './money.js';
 
 export const PLATFORMS = {
   efood: { name: 'e-food' },
@@ -27,6 +28,7 @@ export function normalizeBox(orders) {
       platform: 'box',
       id: `box:${o._id ?? `${o.createdAt}:${o.shop?.name}`}`,
       ts: Date.parse(o.createdAt),
+      currency: 'EUR',
       shop: text(o.shop?.name),
       shopId: `box:${o.shop?._id ?? o.shop?.name}`,
       total: num(o.totalPrice) ?? 0,
@@ -51,6 +53,7 @@ export function normalizeEfood(orders) {
       platform: 'efood',
       id: `efood:${o.id ?? `${o.submission_date}:${i}`}`,
       ts: Date.parse(o.submission_date),
+      currency: 'EUR',
       shop: text(o.restaurant?.name),
       shopId: `efood:${o.restaurant?.id ?? o.restaurant?.name}`,
       total: cents(o.price) ?? 0,
@@ -83,6 +86,8 @@ export function normalizeWolt(orders) {
       platform: 'wolt',
       id: `wolt:${o.purchase_id ?? o.timestamp}`,
       ts: woltTime(o.timestamp),
+      // Wolt runs in many countries; its amounts are in that country's currency.
+      currency: currencyCode(o.currency ?? o.telemetry?.currency ?? o.venue?.currency) ?? 'EUR',
       shop: text(o.venue?.name),
       shopId: `wolt:${o.venue?.id ?? o.venue?.name}`,
       total: num(o.telemetry?.end_amount) ?? 0,

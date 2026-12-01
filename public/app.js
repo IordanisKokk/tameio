@@ -7,13 +7,11 @@ import { I } from './lib/icons.js';
 import { priceChanges, basketInflation } from './lib/prices.js';
 import { mountWrapped, openWrapped } from './wrapped-ui.js';
 import { mountCompare } from './compare-ui.js';
+import { eur, eur0, major, symbol, mainCurrency, setCurrency } from './lib/money.js';
 
 const $ = (id) => document.getElementById(id);
 const KEYS = ['efood', 'wolt', 'box'];
 const color = (p) => `var(--${p})`;
-const eur = (c) => (c / 100).toLocaleString('el-GR', { style: 'currency', currency: 'EUR' });
-// Whole euros, except under 10 € where rounding would turn 0,50 € into 1 €.
-const eur0 = (c) => (c / 100).toLocaleString('el-GR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(c) < 1000 ? 2 : 0 });
 const dateFmt = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'short', year: 'numeric' });
 const plural = (n, one, many) => `${n.toLocaleString('el-GR')} ${n === 1 ? one : many}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -71,7 +69,12 @@ function apply(d) {
   if ('woltAuto' in d) state.woltAuto = d.woltAuto;
   if ('efoodSession' in d) state.efoodSession = d.efoodSession;
   // Orders saved by older versions may lack a date; they can't be placed on any chart.
-  state.data = Object.fromEntries(KEYS.map((k) => [k, (d.orders?.[k] ?? []).filter((o) => Number.isFinite(o?.ts))]));
+  const dated = Object.fromEntries(KEYS.map((k) => [k, (d.orders?.[k] ?? []).filter((o) => Number.isFinite(o?.ts))]));
+  // Amounts in different currencies can't be added up, so the dashboard shows the main one.
+  // shortcut: orders in other currencies (a trip abroad) are left out; show them separately if users ask.
+  const cur = mainCurrency(KEYS.flatMap((k) => dated[k]));
+  setCurrency(cur);
+  state.data = Object.fromEntries(KEYS.map((k) => [k, dated[k].filter((o) => (o.currency ?? 'EUR') === cur)]));
   state.meta = d.meta ?? {};
 }
 
@@ -202,8 +205,7 @@ function pcts(vals) {
 }
 
 function amountHTML(c) {
-  const [whole, dec] = (c / 100).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(',');
-  return `${whole}<span class="cents">,${dec} €</span>`;
+  return eur(c).replace(/(,\d+)?(\D*)$/, '<span class="cents">$1$2</span>');
 }
 
 function renderHero(s) {
@@ -313,7 +315,7 @@ function renderMonths(s, os, still = false) {
   const bw = (W - padL) / rows.length;
   const y = (v) => top + (H - padB - top) * (1 - v / yMax);
   let g = '';
-  for (let v = 0; v <= yMax; v += step) g += `<line class="gridline" x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${padL - 10}" y="${y(v) + 4}" text-anchor="end">${(v / 100).toLocaleString('el-GR')} €</text>`;
+  for (let v = 0; v <= yMax; v += step) g += `<line class="gridline" x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${padL - 10}" y="${y(v) + 4}" text-anchor="end">${major(v).toLocaleString('el-GR')} ${symbol()}</text>`;
   const every = Math.ceil(rows.length / Math.max(2, Math.min(12, Math.floor((W - padL) / 58))));
   rows.forEach((r, i) => {
     const w = Math.min(bw * 0.62, 34), x = padL + i * bw + (bw - w) / 2;
